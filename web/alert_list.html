@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>告警列表 - S1研判系统</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="logo">S1 Alert Judgment</div>
+            <ul class="nav-menu">
+                <li><a href="/">首页</a></li>
+                <li><a href="/alerts" class="active">告警列表</a></li>
+                <li><a href="/rules">规则管理</a></li>
+            </ul>
+        </nav>
+
+        <div class="content">
+            <h1>告警列表</h1>
+
+            <div class="filters">
+                <label>标签筛选:</label>
+                <select id="label-filter" onchange="loadAlerts()">
+                    <option value="">全部</option>
+                    <option value="0">数据不足</option>
+                    <option value="10">误报</option>
+                    <option value="20">真实攻击未成功</option>
+                    <option value="25">脆弱性访问</option>
+                    <option value="30">疑似攻击行为</option>
+                    <option value="35">主机失陷活动</option>
+                    <option value="40">真实攻击成功</option>
+                    <option value="50">病毒木马活动</option>
+                </select>
+
+                <label>告警类型:</label>
+                <select id="type-filter" onchange="loadAlerts()">
+                    <option value="">全部</option>
+                    <option value="virus_outbound">病毒外联</option>
+                    <option value="lateral_movement">内网横向</option>
+                    <option value="webshell">Webshell</option>
+                </select>
+
+                <button onclick="loadAlerts()">查询</button>
+            </div>
+
+            <table class="alert-table">
+                <thead>
+                    <tr>
+                        <th>告警ID</th>
+                        <th>告警类型</th>
+                        <th>源IP</th>
+                        <th>目标IP</th>
+                        <th>研判标签</th>
+                        <th>置信度</th>
+                        <th>通过门禁</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="alert-body">
+                    <tr><td colspan="8">加载中...</td></tr>
+                </tbody>
+            </table>
+
+            <div class="pagination">
+                <button onclick="prevPage()" id="prev-btn">上一页</button>
+                <span id="page-info">页码 1</span>
+                <button onclick="nextPage()" id="next-btn">下一页</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        const pageSize = 20;
+
+        function getJudgmentLabel(label) {
+            const labels = {
+                0: '数据不足',
+                10: '误报',
+                20: '真实攻击未成功',
+                25: '脆弱性访问',
+                30: '疑似攻击行为',
+                35: '主机失陷活动',
+                40: '真实攻击成功',
+                50: '病毒木马活动'
+            };
+            return labels[label] || '未知';
+        }
+
+        function loadAlerts() {
+            currentPage = 1;
+            const label = document.getElementById('label-filter').value;
+            const type = document.getElementById('type-filter').value;
+
+            let url = `/api/judgment/list?page=${currentPage}&page_size=${pageSize}`;
+            if (label) url += `&label=${label}`;
+            if (type) url += `&type=${type}`;
+
+            fetch(url)
+                .then(resp => resp.json())
+                .then(data => {
+                    const tbody = document.getElementById('alert-body');
+                    tbody.innerHTML = '';
+
+                    if (!data.data || data.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8">暂无数据</td></tr>';
+                        return;
+                    }
+
+                    data.data.forEach(judgment => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${judgment.judgment_id}</td>
+                            <td>${judgment.alert_id}</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td><span class="label label-${judgment.label}">${getJudgmentLabel(judgment.label)}</span></td>
+                            <td>${(judgment.confidence * 100).toFixed(1)}%</td>
+                            <td>${judgment.can_be_reached ? '✓' : '✗'}</td>
+                            <td><a href="/alert-detail?judgment_id=${judgment.judgment_id}">详情</a></td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+
+                    document.getElementById('page-info').textContent = `页码 ${currentPage}`;
+                })
+                .catch(err => console.error('Failed to load alerts:', err));
+        }
+
+        function prevPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                loadAlerts();
+            }
+        }
+
+        function nextPage() {
+            currentPage++;
+            loadAlerts();
+        }
+
+        loadAlerts();
+    </script>
+</body>
+</html>

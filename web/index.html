@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S1安全告警研判系统</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="logo">S1 Alert Judgment</div>
+            <ul class="nav-menu">
+                <li><a href="/">首页</a></li>
+                <li><a href="/alerts">告警列表</a></li>
+                <li><a href="/rules">规则管理</a></li>
+            </ul>
+        </nav>
+
+        <div class="content">
+            <h1>安全告警多维研判系统</h1>
+            <p>围绕"病毒外联、内网横向、webshell"进行真实客户数据多维研判</p>
+
+            <div class="dashboard">
+                <div class="card">
+                    <h3>总告警数</h3>
+                    <p class="stat" id="total-alerts">加载中...</p>
+                </div>
+                <div class="card">
+                    <h3>通过门禁</h3>
+                    <p class="stat" id="passed-alerts">加载中...</p>
+                </div>
+                <div class="card">
+                    <h3>需要举证</h3>
+                    <p class="stat" id="pending-alerts">加载中...</p>
+                </div>
+                <div class="card">
+                    <h3>误报</h3>
+                    <p class="stat" id="false-alerts">加载中...</p>
+                </div>
+            </div>
+
+            <div class="quick-links">
+                <h2>快速导航</h2>
+                <ul>
+                    <li><a href="/alerts">查看告警列表</a> - 浏览所有安全告警和研判结果</li>
+                    <li><a href="/rules">管理研判规则</a> - 查看和更新研判规则</li>
+                    <li><a href="/alerts?label=50">病毒木马活动</a> - 最高风险告警</li>
+                    <li><a href="/alerts?label=10">误报告警</a> - 误报告警列表</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 加载统计信息
+        fetch('/api/judgment/list?page=1&page_size=10000')
+            .then(resp => resp.json())
+            .then(data => {
+                const judgments = data.data || [];
+                let total = data.total || 0;
+                let passed = judgments.filter(j => j.can_be_reached).length;
+                let pending = judgments.filter(j => !j.can_be_reached && j.label === 0).length;
+                let falseAlerts = judgments.filter(j => j.label === 10).length;
+
+                document.getElementById('total-alerts').textContent = total;
+                document.getElementById('passed-alerts').textContent = passed;
+                document.getElementById('pending-alerts').textContent = pending;
+                document.getElementById('false-alerts').textContent = falseAlerts;
+            })
+            .catch(err => console.error('Failed to load statistics:', err));
+    </script>
+</body>
+</html>

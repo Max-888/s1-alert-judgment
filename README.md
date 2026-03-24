@@ -1,3 +1,5 @@
-# s1-alert-judgment
-# s1-alert-judgment
-# s1-alert-judgment
+
+## 说明
+### service 目录为服务层， 大家可以把自己的提供的功能在该目录下实现，并提供方法
+### handler&web 为后端接口及页面， 主要是提供告警查看(详情、举证、研判结果等等)，后续需要支持修改研判规则
+
